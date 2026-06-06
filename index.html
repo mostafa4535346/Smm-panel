@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mostafa Services — لوحة SMM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --surface2: #1a1a24;
+      --border: #2a2a3a;
+      --accent: #6c63ff;
+      --accent2: #ff6584;
+      --green: #00d4aa;
+      --text: #e8e8f0;
+      --muted: #888899;
+      --font: 'Cairo', sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== AUTH PAGE ===== */
+    #auth-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(ellipse at 20% 50%, #1a0533 0%, transparent 60%),
+                  radial-gradient(ellipse at 80% 20%, #0a1a3a 0%, transparent 60%),
+                  var(--bg);
+      padding: 20px;
+    }
+
+    .auth-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 0 60px rgba(108,99,255,0.1);
+    }
+
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .auth-logo h1 {
+      font-size: 28px;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .auth-logo p { color: var(--muted); font-size: 14px; margin-top: 4px; }
+
+    .auth-tabs {
+      display: flex;
+      background: var(--surface2);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 24px;
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      transition: all 0.2s;
+      font-family: var(--font);
+      border: none;
+      background: none;
+    }
+
+    .auth-tab.active {
+      background: var(--accent);
+      color: white;
+    }
+
+    .form-group { margin-bottom: 16px; }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .form-group input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+      text-align: right;
+    }
+
+    .form-group input:focus { border-color: var(--accent); }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      margin-top: 8px;
+    }
+
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .auth-error {
+      background: rgba(255,101,132,0.1);
+      border: 1px solid rgba(255,101,132,0.3);
+      color: var(--accent2);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    /* ===== MAIN APP ===== */
+    #app { display: none; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      right: 0;
+      top: 0;
+      width: 250px;
+      height: 100vh;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 24px 0;
+      z-index: 100;
+      transition: transform 0.3s;
+    }
+
+    .sidebar-logo {
+      padding: 0 20px 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .sidebar-logo h2 {
+      font-size: 18px;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .sidebar-logo p { color: var(--muted); font-size: 12px; }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.2s;
+      border-right: 3px solid transparent;
+    }
+
+    .nav-item:hover { color: var(--text); background: var(--surface2); }
+    .nav-item.active { color: var(--accent); border-right-color: var(--accent); background: rgba(108,99,255,0.08); }
+    .nav-item .icon { font-size: 18px; width: 24px; text-align: center; }
+
+    .nav-divider { height: 1px; background: var(--border); margin: 8px 20px; }
+
+    /* Main content */
+    .main-content {
+      margin-right: 250px;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+    }
+
+    .topbar-title { font-size: 22px; font-weight: 900; }
+    .topbar-title span { color: var(--muted); font-weight: 400; font-size: 14px; display: block; }
+
+    .topbar-user {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .balance-badge {
+      background: rgba(0,212,170,0.1);
+      border: 1px solid rgba(0,212,170,0.3);
+      color: var(--green);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 14px;
+    }
+
+    /* Pages */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Stats cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+
+    .stat-card.purple::before { background: linear-gradient(90deg, var(--accent), transparent); }
+    .stat-card.pink::before { background: linear-gradient(90deg, var(--accent2), transparent); }
+    .stat-card.green::before { background: linear-gradient(90deg, var(--green), transparent); }
+    .stat-card.blue::before { background: linear-gradient(90deg, #60a5fa, transparent); }
+
+    .stat-icon { font-size: 28px; margin-bottom: 12px; }
+    .stat-value { font-size: 26px; font-weight: 900; margin-bottom: 4px; }
+    .stat-label { color: var(--muted); font-size: 13px; }
+
+    /* Section */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Order Form */
+    .order-form { display: grid; gap: 16px; }
+
+    select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      outline: none;
+      text-align: right;
+      cursor: pointer;
+    }
+
+    select:focus { border-color: var(--accent); }
+
+    textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      outline: none;
+      resize: vertical;
+      min-height: 80px;
+      text-align: right;
+    }
+
+    .service-info {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: none;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .service-info.show { display: flex; }
+
+    .info-item { font-size: 13px; }
+    .info-item span { color: var(--muted); display: block; font-size: 11px; margin-bottom: 2px; }
+    .info-item strong { color: var(--green); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      text-align: right;
+      padding: 12px 16px;
+      color: var(--muted);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(42,42,58,0.5);
+      vertical-align: middle;
+    }
+
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .status-badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .status-badge.pending { background: rgba(255,193,7,0.15); color: #ffc107; }
+    .status-badge.inprogress { background: rgba(96,165,250,0.15); color: #60a5fa; }
+    .status-badge.completed { background: rgba(0,212,170,0.15); color: var(--green); }
+    .status-badge.cancelled { background: rgba(255,101,132,0.15); color: var(--accent2); }
+    .status-badge.partial { background: rgba(251,146,60,0.15); color: #fb923c; }
+
+    /* Services list */
+    .services-filter {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .filter-btn {
+      padding: 6px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: all 0.2s;
+    }
+
+    .filter-btn.active, .filter-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    /* Wallet */
+    .wallet-card {
+      background: linear-gradient(135deg, #1a1a30, #2a1a3a);
+      border: 1px solid rgba(108,99,255,0.3);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .wallet-card::after {
+      content: '💎';
+      position: absolute;
+      right: -10px;
+      top: -10px;
+      font-size: 80px;
+      opacity: 0.05;
+    }
+
+    .wallet-balance { font-size: 42px; font-weight: 900; margin-bottom: 4px; }
+    .wallet-balance span { color: var(--green); }
+    .wallet-label { color: var(--muted); font-size: 14px; }
+
+    .add-funds-form { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+    .add-funds-form input { margin: 0; }
+
+    .btn-secondary {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Admin */
+    .admin-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 9999;
+      transition: transform 0.3s;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.success { border-color: rgba(0,212,170,0.4); color: var(--green); }
+    .toast.error { border-color: rgba(255,101,132,0.4); color: var(--accent2); }
+
+    /* Loading */
+    .loading {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+    }
+
+    .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+
+    /* Mobile */
+    .menu-toggle {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 18px;
+      color: var(--text);
+    }
+
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-content { margin-right: 0; }
+      .menu-toggle { display: block; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .add-funds-form { grid-template-columns: 1fr; }
+      .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; display: none; }
+      .overlay.show { display: block; }
+    }
+
+    .search-input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 16px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      outline: none;
+      width: 100%;
+      margin-bottom: 16px;
+      text-align: right;
+    }
+
+    .search-input:focus { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<!-- AUTH PAGE -->
+<div id="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <h1>⚡ Mostafa Services</h1>
+      <p>لوحة التحكم في السوشيال ميديا</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">تسجيل الدخول</button>
+      <button class="auth-tab" onclick="switchTab('register')">إنشاء حساب</button>
+    </div>
+
+    <div id="auth-error" class="auth-error"></div>
+
+    <!-- Login Form -->
+    <div id="login-form">
+      <div class="form-group">
+        <label>البريد الإلكتروني</label>
+        <input type="email" id="login-email" placeholder="example@email.com" dir="ltr">
+      </div>
+      <div class="form-group">
+        <label>كلمة المرور</label>
+        <input type="password" id="login-password" placeholder="••••••••" dir="ltr">
+      </div>
+      <button class="btn-primary" onclick="handleLogin()">دخول</button>
+    </div>
+
+    <!-- Register Form -->
+    <div id="register-form" style="display:none">
+      <div class="form-group">
+        <label>اسم المستخدم</label>
+        <input type="text" id="reg-username" placeholder="mostafa123">
+      </div>
+      <div class="form-group">
+        <label>البريد الإلكتروني</label>
+        <input type="email" id="reg-email" placeholder="example@email.com" dir="ltr">
+      </div>
+      <div class="form-group">
+        <label>كلمة المرور</label>
+        <input type="password" id="reg-password" placeholder="••••••••" dir="ltr">
+      </div>
+      <button class="btn-primary" onclick="handleRegister()">إنشاء الحساب</button>
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY (mobile) -->
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <!-- Sidebar -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <h2>⚡ Mostafa Services</h2>
+      <p id="sidebar-username">مرحباً!</p>
+    </div>
+
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <span class="icon">📊</span> الرئيسية
+    </div>
+    <div class="nav-item" onclick="showPage('new-order')">
+      <span class="icon">➕</span> طلب جديد
+    </div>
+    <div class="nav-item" onclick="showPage('orders')">
+      <span class="icon">📋</span> طلباتي
+    </div>
+    <div class="nav-item" onclick="showPage('services')">
+      <span class="icon">🛒</span> الخدمات
+    </div>
+    <div class="nav-item" onclick="showPage('wallet')">
+      <span class="icon">💰</span> المحفظة
+    </div>
+
+    <div class="nav-divider"></div>
+
+    <div class="nav-item" id="admin-nav" style="display:none" onclick="showPage('admin')">
+      <span class="icon">⚙️</span> لوحة الأدمن
+    </div>
+    <div class="nav-item" onclick="handleLogout()">
+      <span class="icon">🚪</span> تسجيل الخروج
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+      <div class="topbar-title">
+        <span id="page-subtitle">مرحباً بك في لوحة التحكم</span>
+        <span id="page-title">الرئيسية</span>
+      </div>
+      <div class="topbar-user">
+        <div class="balance-badge">💰 <span id="top-balance">0.00</span> EGP</div>
+        <div class="avatar" id="top-avatar">M</div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD PAGE -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card purple">
+          <div class="stat-icon">📦</div>
+          <div class="stat-value" id="stat-orders">0</div>
+          <div class="stat-label">إجمالي الطلبات</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon">💰</div>
+          <div class="stat-value" id="stat-balance">0.00</div>
+          <div class="stat-label">الرصيد المتاح (EGP)</div>
+        </div>
+        <div class="stat-card pink">
+          <div class="stat-icon">💸</div>
+          <div class="stat-value" id="stat-spent">0.00</div>
+          <div class="stat-label">المبلغ المنفق (EGP)</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="stat-completed">0</div>
+          <div class="stat-label">طلبات مكتملة</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">⏰ آخر الطلبات</div>
+        <div class="table-wrap">
+          <table id="recent-orders-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الخدمة</th>
+                <th>الرابط</th>
+                <th>الكمية</th>
+                <th>السعر</th>
+                <th>الحالة</th>
+                <th>التاريخ</th>
+              </tr>
+            </thead>
+            <tbody id="recent-orders-body">
+              <tr><td colspan="7"><div class="empty-state"><div class="icon">📭</div>لا توجد طلبات بعد</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- NEW ORDER PAGE -->
+    <div class="page" id="page-new-order">
+      <div class="section">
+        <div class="section-title">➕ طلب خدمة جديدة</div>
+        <div class="order-form">
+          <div class="form-group" style="margin:0">
+            <label>اختر الخدمة</label>
+            <select id="order-service" onchange="onServiceChange()">
+              <option value="">— اختر خدمة —</option>
+            </select>
+          </div>
+
+          <div class="service-info" id="service-info">
+            <div class="info-item"><span>السعر لكل 1000</span><strong id="info-rate">-</strong></div>
+            <div class="info-item"><span>الحد الأدنى</span><strong id="info-min">-</strong></div>
+            <div class="info-item"><span>الحد الأقصى</span><strong id="info-max">-</strong></div>
+            <div class="info-item"><span>التكلفة الإجمالية</span><strong id="info-total">-</strong></div>
+          </div>
+
+          <div class="form-group" style="margin:0">
+            <label>رابط الحساب / المنشور</label>
+            <input type="url" id="order-link" placeholder="https://instagram.com/..." dir="ltr">
+          </div>
+
+          <div class="form-group" style="margin:0" id="qty-group">
+            <label>الكمية</label>
+            <input type="number" id="order-quantity" placeholder="مثال: 1000" oninput="calcTotal()">
+          </div>
+
+          <button class="btn-primary" onclick="placeOrder()">🚀 تنفيذ الطلب</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ORDERS PAGE -->
+    <div class="page" id="page-orders">
+      <div class="section">
+        <div class="section-title">📋 جميع طلباتي</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الخدمة</th>
+                <th>الرابط</th>
+                <th>الكمية</th>
+                <th>المتبقي</th>
+                <th>السعر</th>
+                <th>الحالة</th>
+                <th>التاريخ</th>
+              </tr>
+            </thead>
+            <tbody id="all-orders-body">
+              <tr><td colspan="8"><div class="empty-state"><div class="icon">📭</div>لا توجد طلبات</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SERVICES PAGE -->
+    <div class="page" id="page-services">
+      <div class="section">
+        <div class="section-title">🛒 الخدمات المتاحة</div>
+        <input class="search-input" id="services-search" placeholder="🔍 ابحث عن خدمة..." oninput="filterServices()">
+        <div class="services-filter" id="categories-filter"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>الخدمة</th>
+                <th>الفئة</th>
+                <th>السعر / 1000</th>
+                <th>الحد الأدنى</th>
+                <th>الحد الأقصى</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="services-body">
+              <tr><td colspan="7"><div class="empty-state"><div class="icon">⏳</div>جاري تحميل الخدمات...</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- WALLET PAGE -->
+    <div class="page" id="page-wallet">
+      <div class="wallet-card">
+        <div class="wallet-label">رصيدك الحالي</div>
+        <div class="wallet-balance"><span id="wallet-balance">0.00</span> EGP</div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">💳 إضافة رصيد (يدوي)</div>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px;">تواصل مع الأدمن لإضافة الرصيد. سيتم تحديث رصيدك بعد التأكيد.</p>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <a href="https://wa.me/201XXXXXXXXX" target="_blank" class="btn-primary" style="text-decoration:none;display:inline-block;width:auto;padding:12px 24px">
+            💬 تواصل عبر واتساب
+          </a>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">📊 سجل المعاملات</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>النوع</th>
+                <th>المبلغ</th>
+                <th>الوصف</th>
+                <th>التاريخ</th>
+              </tr>
+            </thead>
+            <tbody id="transactions-body">
+              <tr><td colspan="4"><div class="empty-state"><div class="icon">📭</div>لا توجد معاملات</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN PAGE -->
+    <div class="page" id="page-admin">
+      <div class="admin-tabs">
+        <button class="filter-btn active" onclick="adminTab('users')">👥 المستخدمين</button>
+        <button class="filter-btn" onclick="adminTab('orders')">📦 الطلبات</button>
+        <button class="filter-btn" onclick="adminTab('balance')">💰 الأرصدة</button>
+        <button class="filter-btn" onclick="adminTab('sync')">🔄 مزامنة الخدمات</button>
+      </div>
+
+      <!-- Users -->
+      <div id="admin-users" class="section">
+        <div class="section-title">👥 المستخدمون</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>المستخدم</th><th>البريد</th><th>الرصيد</th><th>الطلبات</th><th>تاريخ الانضمام</th><th>إجراء</th></tr>
+            </thead>
+            <tbody id="admin-users-body">
+              <tr><td colspan="6"><div class="empty-state"><div class="icon">⏳</div>جاري التحميل...</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Admin Orders -->
+      <div id="admin-orders" class="section" style="display:none">
+        <div class="section-title">📦 جميع الطلبات</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>المستخدم</th><th>الخدمة</th><th>الكمية</th><th>السعر</th><th>الحالة</th><th>التاريخ</th></tr>
+            </thead>
+            <tbody id="admin-orders-body">
+              <tr><td colspan="6"><div class="empty-state"><div class="icon">⏳</div>جاري التحميل...</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Balance Management -->
+      <div id="admin-balance" class="section" style="display:none">
+        <div class="section-title">💰 إدارة الأرصدة</div>
+        <div class="order-form" style="max-width:400px">
+          <div class="form-group" style="margin:0">
+            <label>بريد المستخدم</label>
+            <input type="email" id="admin-user-email" placeholder="user@email.com" dir="ltr">
+          </div>
+          <div class="form-group" style="margin:0">
+            <label>المبلغ (EGP)</label>
+            <input type="number" id="admin-amount" placeholder="100">
+          </div>
+          <div class="form-group" style="margin:0">
+            <label>العملية</label>
+            <select id="admin-op">
+              <option value="add">إضافة رصيد</option>
+              <option value="deduct">خصم رصيد</option>
+            </select>
+          </div>
+          <button class="btn-primary" onclick="adminUpdateBalance()">تنفيذ</button>
+        </div>
+      </div>
+
+      <!-- Sync Services -->
+      <div id="admin-sync" class="section" style="display:none">
+        <div class="section-title">🔄 مزامنة الخدمات من API</div>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px;">ستجلب جميع الخدمات من mtsfoollo وتحفظها في قاعدة البيانات</p>
+        <button class="btn-primary" style="width:auto;padding:12px 28px" onclick="syncServices()">🔄 مزامنة الآن</button>
+        <p id="sync-status" style="margin-top:12px;color:var(--muted);font-size:13px"></p>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== CONFIG =====
+const SUPABASE_URL = 'https://fbscpvksofmcthvsiugn.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZic2Nwdmtzb2ZtY3RodnNpdWduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3NTg5NzYsImV4cCI6MjA5NjMzNDk3Nn0.6wOyrFwwbgEImn_NZs1vsAtp_AehKtaKu43Mk8oBUik';
+const SMM_API = 'https://mtsfoollo.com/api/v2';
+const SMM_KEY = 'YOUR_API_KEY_HERE'; // ← ضع الـ key بتاعك هنا
+
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let currentProfile = null;
+let allServices = [];
+
+// ===== AUTH =====
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (tab==='login'?0:1)===i));
+  document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('register-form').style.display = tab === 'register' ? 'block' : 'none';
+  document.getElementById('auth-error').style.display = 'none';
+}
+
+async function handleLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  if (!email || !password) return showError('الرجاء ملء جميع الحقول');
+
+  const btn = event.target;
+  btn.innerHTML = 'جاري الدخول <span class="loading"></span>';
+  btn.disabled = true;
+
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    showError('بيانات غير صحيحة');
+    btn.innerHTML = 'دخول';
+    btn.disabled = false;
+  } else {
+    await initApp(data.user);
+  }
+}
+
+async function handleRegister() {
+  const username = document.getElementById('reg-username').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const password = document.getElementById('reg-password').value;
+  if (!username || !email || !password) return showError('الرجاء ملء جميع الحقول');
+  if (password.length < 6) return showError('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+
+  const btn = event.target;
+  btn.innerHTML = 'جاري الإنشاء <span class="loading"></span>';
+  btn.disabled = true;
+
+  const { data, error } = await supabase.auth.signUp({
+    email, password,
+    options: { data: { username } }
+  });
+
+  if (error) {
+    showError(error.message);
+    btn.innerHTML = 'إنشاء الحساب';
+    btn.disabled = false;
+  } else {
+    showToast('تم إنشاء الحساب بنجاح! 🎉', 'success');
+    setTimeout(() => switchTab('login'), 1500);
+    btn.innerHTML = 'إنشاء الحساب';
+    btn.disabled = false;
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+async function handleLogout() {
+  await supabase.auth.signOut();
+  currentUser = null;
+  currentProfile = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('auth-page').style.display = 'flex';
+}
+
+// ===== INIT APP =====
+async function initApp(user) {
+  currentUser = user;
+  document.getElementById('auth-page').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  // Load profile
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .single();
+
+  currentProfile = profile;
+
+  if (profile) {
+    document.getElementById('sidebar-username').textContent = `مرحباً، ${profile.username}`;
+    document.getElementById('top-avatar').textContent = profile.username[0].toUpperCase();
+    document.getElementById('top-balance').textContent = parseFloat(profile.balance).toFixed(2);
+    document.getElementById('wallet-balance').textContent = parseFloat(profile.balance).toFixed(2);
+
+    if (profile.is_admin) {
+      document.getElementById('admin-nav').style.display = 'flex';
+    }
+  }
+
+  loadDashboard();
+  loadServicesForOrder();
+}
+
+// ===== CHECK SESSION =====
+async function checkSession() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) {
+    await initApp(session.user);
+  }
+}
+
+// ===== NAVIGATION =====
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+
+  const titles = {
+    dashboard: ['الرئيسية', 'نظرة عامة على حسابك'],
+    'new-order': ['طلب جديد', 'اطلب خدمة الآن'],
+    orders: ['طلباتي', 'تتبع جميع طلباتك'],
+    services: ['الخدمات', 'استعرض الخدمات المتاحة'],
+    wallet: ['المحفظة', 'إدارة رصيدك'],
+    admin: ['لوحة الأدمن', 'إدارة الموقع'],
+  };
+
+  if (titles[page]) {
+    document.getElementById('page-title').textContent = titles[page][0];
+    document.getElementById('page-subtitle').textContent = titles[page][1];
+  }
+
+  // Load page data
+  if (page === 'dashboard') loadDashboard();
+  if (page === 'orders') loadOrders();
+  if (page === 'services') loadServicesPage();
+  if (page === 'wallet') loadWallet();
+  if (page === 'admin') loadAdminUsers();
+
+  closeSidebar();
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ===== DASHBOARD =====
+async function loadDashboard() {
+  const { data: orders } = await supabase
+    .from('orders')
+    .select('*')
+    .eq('user_id', currentUser.id)
+    .order('created_at', { ascending: false });
+
+  if (!orders) return;
+
+  const completed = orders.filter(o => o.status === 'Completed').length;
+  const spent = orders.reduce((s, o) => s + parseFloat(o.charge || 0), 0);
+
+  document.getElementById('stat-orders').textContent = orders.length;
+  document.getElementById('stat-balance').textContent = parseFloat(currentProfile?.balance || 0).toFixed(2);
+  document.getElementById('stat-spent').textContent = spent.toFixed(2);
+  document.getElementById('stat-completed').textContent = completed;
+
+  const tbody = document.getElementById('recent-orders-body');
+  const recent = orders.slice(0, 5);
+
+  if (recent.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="icon">📭</div>لا توجد طلبات بعد</div></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = recent.map(o => `
+    <tr>
+      <td>${o.id}</td>
+      <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.service_name}</td>
+      <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" dir="ltr">${o.link}</td>
+      <td>${o.quantity.toLocaleString()}</td>
+      <td>${parseFloat(o.charge).toFixed(4)} EGP</td>
+      <td><span class="status-badge ${getStatusClass(o.status)}">${o.status}</span></td>
+      <td>${new Date(o.created_at).toLocaleDateString('ar-EG')}</td>
+    </tr>
+  `).join('');
+}
+
+// ===== SERVICES =====
+async function loadServicesForOrder() {
+  const { data: services } = await supabase.from('services').select('*').eq('is_active', true);
+  allServices = services || [];
+
+  const select = document.getElementById('order-service');
+  select.innerHTML = '<option value="">— اختر خدمة —</option>';
+
+  const categories = [...new Set(allServices.map(s => s.category))];
+  categories.forEach(cat => {
+    const optgroup = document.createElement('optgroup');
+    optgroup.label = cat;
+    allServices.filter(s => s.category === cat).forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.service_id;
+      opt.textContent = `${s.name} — ${s.rate} EGP/1000`;
+      opt.dataset.rate = s.rate;
+      opt.dataset.min = s.min;
+      opt.dataset.max = s.max;
+      opt.dataset.name = s.name;
+      optgroup.appendChild(opt);
+    });
+    select.appendChild(optgroup);
+  });
+}
+
+function onServiceChange() {
+  const select = document.getElementById('order-service');
+  const opt = select.options[select.selectedIndex];
+  const info = document.getElementById('service-info');
+
+  if (!opt.value) { info.classList.remove('show'); return; }
+
+  document.getElementById('info-rate').textContent = `${opt.dataset.rate} EGP`;
+  document.getElementById('info-min').textContent = parseInt(opt.dataset.min).toLocaleString();
+  document.getElementById('info-max').textContent = parseInt(opt.dataset.max).toLocaleString();
+  document.getElementById('order-quantity').min = opt.dataset.min;
+  document.getElementById('order-quantity').max = opt.dataset.max;
+  info.classList.add('show');
+  calcTotal();
+}
+
+function calcTotal() {
+  const select = document.getElementById('order-service');
+  const opt = select.options[select.selectedIndex];
+  const qty = parseInt(document.getElementById('order-quantity').value) || 0;
+  if (!opt.value || !qty) { document.getElementById('info-total').textContent = '-'; return; }
+  const total = (qty / 1000) * parseFloat(opt.dataset.rate);
+  document.getElementById('info-total').textContent = `${total.toFixed(4)} EGP`;
+}
+
+async function placeOrder() {
+  const serviceId = document.getElementById('order-service').value;
+  const link = document.getElementById('order-link').value.trim();
+  const quantity = parseInt(document.getElementById('order-quantity').value);
+
+  if (!serviceId || !link || !quantity) return showToast('الرجاء ملء جميع الحقول', 'error');
+
+  const select = document.getElementById('order-service');
+  const opt = select.options[select.selectedIndex];
+  const charge = (quantity / 1000) * parseFloat(opt.dataset.rate);
+
+  if (parseFloat(currentProfile.balance) < charge) {
+    return showToast('رصيدك غير كافٍ 💸', 'error');
+  }
+
+  const btn = event.target;
+  btn.innerHTML = '⏳ جاري التنفيذ... <span class="loading"></span>';
+  btn.disabled = true;
+
+  try {
+    // Call mtsfoollo API via Netlify Function
+    const res = await fetch('/.netlify/functions/smm-proxy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'add', service: serviceId, link, quantity })
+    });
+
+    const result = await res.json();
+
+    if (!result.order) throw new Error(result.error || 'فشل الطلب');
+
+    // Save order to Supabase
+    await supabase.from('orders').insert({
+      user_id: currentUser.id,
+      service_id: parseInt(serviceId),
+      service_name: opt.dataset.name,
+      link, quantity,
+      charge: charge.toFixed(4),
+      status: 'Pending',
+      external_order_id: result.order
+    });
+
+    // Deduct balance
+    await supabase.from('profiles').update({
+      balance: (parseFloat(currentProfile.balance) - charge).toFixed(2)
+    }).eq('id', currentUser.id);
+
+    // Log transaction
+    await supabase.from('transactions').insert({
+      user_id: currentUser.id,
+      type: 'deduction',
+      amount: charge,
+      description: `طلب: ${opt.dataset.name}`
+    });
+
+    currentProfile.balance = (parseFloat(currentProfile.balance) - charge).toFixed(2);
+    document.getElementById('top-balance').textContent = currentProfile.balance;
+
+    showToast('✅ تم إرسال الطلب بنجاح!', 'success');
+    showPage('orders');
+  } catch (err) {
+    showToast(`❌ ${err.message}`, 'error');
+  }
+
+  btn.innerHTML = '🚀 تنفيذ الطلب';
+  btn.disabled = false;
+}
+
+// ===== ORDERS PAGE =====
+async function loadOrders() {
+  const { data: orders } = await supabase
+    .from('orders')
+    .select('*')
+    .eq('user_id', currentUser.id)
+    .order('created_at', { ascending: false });
+
+  const tbody = document.getElementById('all-orders-body');
+  if (!orders || orders.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="icon">📭</div>لا توجد طلبات</div></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = orders.map(o => `
+    <tr>
+      <td>${o.id}</td>
+      <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.service_name}</td>
+      <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" dir="ltr">${o.link}</td>
+      <td>${o.quantity.toLocaleString()}</td>
+      <td>${o.remains?.toLocaleString() || '—'}</td>
+      <td>${parseFloat(o.charge).toFixed(4)} EGP</td>
+      <td><span class="status-badge ${getStatusClass(o.status)}">${o.status}</span></td>
+      <td>${new Date(o.created_at).toLocaleDateString('ar-EG')}</td>
+    </tr>
+  `).join('');
+}
+
+// ===== SERVICES PAGE =====
+let filteredServices = [];
+let activeCategory = 'all';
+
+async function loadServicesPage() {
+  const { data: services } = await supabase.from('services').select('*').eq('is_active', true);
+  allServices = services || [];
+  filteredServices = [...allServices];
+
+  const cats = ['all', ...new Set(allServices.map(s => s.category))];
+  const filterDiv = document.getElementById('categories-filter');
+  filterDiv.innerHTML = cats.map(c => `
+    <button class="filter-btn ${c==='all'?'active':''}" onclick="setCategory('${c}')">${c === 'all' ? 'الكل' : c}</button>
+  `).join('');
+
+  renderServicesTable();
+}
+
+function setCategory(cat) {
+  activeCategory = cat;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  filterServices();
+}
+
+function filterServices() {
+  const q = document.getElementById('services-search').value.toLowerCase();
+  filteredServices = allServices.filter(s => {
+    const matchCat = activeCategory === 'all' || s.category === activeCategory;
+    const matchSearch = s.name.toLowerCase().includes(q) || s.service_id.toString().includes(q);
+    return matchCat && matchSearch;
+  });
+  renderServicesTable();
+}
+
+function renderServicesTable() {
+  const tbody = document.getElementById('services-body');
+  if (filteredServices.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="icon">🔍</div>لا توجد نتائج</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = filteredServices.map(s => `
+    <tr>
+      <td>${s.service_id}</td>
+      <td style="max-width:200px">${s.name}</td>
+      <td><span class="status-badge inprogress">${s.category}</span></td>
+      <td style="color:var(--green)">${s.rate} EGP</td>
+      <td>${s.min.toLocaleString()}</td>
+      <td>${s.max.toLocaleString()}</td>
+      <td><button class="btn-secondary" style="padding:6px 14px;font-size:12px" onclick="quickOrder(${s.service_id})">اطلب</button></td>
+    </tr>
+  `).join('');
+}
+
+function quickOrder(serviceId) {
+  showPage('new-order');
+  document.getElementById('order-service').value = serviceId;
+  onServiceChange();
+}
+
+// ===== WALLET =====
+async function loadWallet() {
+  const { data: profile } = await supabase.from('profiles').select('balance').eq('id', currentUser.id).single();
+  if (profile) {
+    document.getElementById('wallet-balance').textContent = parseFloat(profile.balance).toFixed(2);
+    currentProfile.balance = profile.balance;
+    document.getElementById('top-balance').textContent = parseFloat(profile.balance).toFixed(2);
+  }
+
+  const { data: txns } = await supabase
+    .from('transactions')
+    .select('*')
+    .eq('user_id', currentUser.id)
+    .order('created_at', { ascending: false });
+
+  const tbody = document.getElementById('transactions-body');
+  if (!txns || txns.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4"><div class="empty-state"><div class="icon">📭</div>لا توجد معاملات</div></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = txns.map(t => `
+    <tr>
+      <td><span class="status-badge ${t.type === 'deposit' ? 'completed' : 'cancelled'}">${t.type === 'deposit' ? '⬆️ إيداع' : '⬇️ خصم'}</span></td>
+      <td style="color:${t.type === 'deposit' ? 'var(--green)' : 'var(--accent2)'}">${t.type === 'deposit' ? '+' : '-'}${parseFloat(t.amount).toFixed(2)} EGP</td>
+      <td>${t.description || '—'}</td>
+      <td>${new Date(t.created_at).toLocaleDateString('ar-EG')}</td>
+    </tr>
+  `).join('');
+}
+
+// ===== ADMIN =====
+function adminTab(tab) {
+  ['users','orders','balance','sync'].forEach(t => {
+    document.getElementById(`admin-${t}`).style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('.admin-tabs .filter-btn').forEach((b,i) => {
+    b.classList.toggle('active', ['users','orders','balance','sync'][i] === tab);
+  });
+  if (tab === 'orders') loadAdminOrders();
+}
+
+async function loadAdminUsers() {
+  const { data: users } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
+  const tbody = document.getElementById('admin-users-body');
+  if (!users || users.length === 0) { tbody.innerHTML = '<tr><td colspan="6">لا يوجد مستخدمون</td></tr>'; return; }
+
+  tbody.innerHTML = users.map(u => `
+    <tr>
+      <td>${u.username}</td>
+      <td dir="ltr">${u.email}</td>
+      <td style="color:var(--green)">${parseFloat(u.balance).toFixed(2)} EGP</td>
+      <td>—</td>
+      <td>${new Date(u.created_at).toLocaleDateString('ar-EG')}</td>
+      <td><span class="status-badge ${u.is_admin ? 'completed' : 'pending'}">${u.is_admin ? 'أدمن' : 'مستخدم'}</span></td>
+    </tr>
+  `).join('');
+}
+
+async function loadAdminOrders() {
+  const { data: orders } = await supabase.from('orders').select('*, profiles(username)').order('created_at', { ascending: false }).limit(100);
+  const tbody = document.getElementById('admin-orders-body');
+  if (!orders || orders.length === 0) { tbody.innerHTML = '<tr><td colspan="6">لا توجد طلبات</td></tr>'; return; }
+
+  tbody.innerHTML = orders.map(o => `
+    <tr>
+      <td>${o.profiles?.username || '—'}</td>
+      <td>${o.service_name}</td>
+      <td>${o.quantity.toLocaleString()}</td>
+      <td>${parseFloat(o.charge).toFixed(4)} EGP</td>
+      <td><span class="status-badge ${getStatusClass(o.status)}">${o.status}</span></td>
+      <td>${new Date(o.created_at).toLocaleDateString('ar-EG')}</td>
+    </tr>
+  `).join('');
+}
+
+async function adminUpdateBalance() {
+  const email = document.getElementById('admin-user-email').value.trim();
+  const amount = parseFloat(document.getElementById('admin-amount').value);
+  const op = document.getElementById('admin-op').value;
+
+  if (!email || !amount) return showToast('ادخل البيانات كاملة', 'error');
+
+  const { data: user } = await supabase.from('profiles').select('*').eq('email', email).single();
+  if (!user) return showToast('المستخدم غير موجود', 'error');
+
+  const newBalance = op === 'add'
+    ? parseFloat(user.balance) + amount
+    : Math.max(0, parseFloat(user.balance) - amount);
+
+  await supabase.from('profiles').update({ balance: newBalance.toFixed(2) }).eq('id', user.id);
+  await supabase.from('transactions').insert({
+    user_id: user.id,
+    type: op === 'add' ? 'deposit' : 'deduction',
+    amount,
+    description: `${op === 'add' ? 'إضافة' : 'خصم'} من الأدمن`
+  });
+
+  showToast(`✅ تم تحديث رصيد ${user.username}`, 'success');
+}
+
+async function syncServices() {
+  document.getElementById('sync-status').textContent = '⏳ جاري المزامنة...';
+
+  try {
+    const res = await fetch('/.netlify/functions/smm-proxy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'services' })
+    });
+    const services = await res.json();
+
+    if (!Array.isArray(services)) throw new Error('فشل في جلب الخدمات');
+
+    // Upsert services
+    const mapped = services.map(s => ({
+      service_id: parseInt(s.service),
+      name: s.name,
+      category: s.category,
+      type: s.type,
+      rate: parseFloat(s.rate),
+      min: parseInt(s.min),
+      max: parseInt(s.max),
+      is_active: true
+    }));
+
+    const { error } = await supabase.from('services').upsert(mapped, { onConflict: 'service_id' });
+    if (error) throw error;
+
+    document.getElementById('sync-status').textContent = `✅ تم مزامنة ${mapped.length} خدمة بنجاح!`;
+    showToast(`✅ تم مزامنة ${mapped.length} خدمة!`, 'success');
+  } catch (err) {
+    document.getElementById('sync-status').textContent = `❌ ${err.message}`;
+    showToast('فشلت المزامنة', 'error');
+  }
+}
+
+// ===== HELPERS =====
+function getStatusClass(status) {
+  const map = {
+    'Pending': 'pending',
+    'In progress': 'inprogress',
+    'Completed': 'completed',
+    'Cancelled': 'cancelled',
+    'Partial': 'partial'
+  };
+  return map[status] || 'pending';
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ===== START =====
+checkSession();
+</script>
+</body>
+</html>
